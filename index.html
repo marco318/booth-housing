@@ -214,35 +214,52 @@ function walk(slug) {
   const st = GEO.landmarks.filter(l => l.kind === 'station').map(l => [l, hav(at, [l.lon, l.lat])]).sort((a, b) => a[1] - b[1])[0];
   return {gl: gl ? mins(hav(at, [gl.lon, gl.lat])) : null, st: st ? mins(st[1]) : null, stName: st ? st[0].name : ''};
 }
-// Weekday Metra Electric trains, Millennium Station -> 55th-56th-57th St (Metra GTFS feed, weekday schedule from Jan 4, 2027).
-const RIDE = [['6:28','6:44'],['6:35','6:47'],['6:50','7:06'],['7:09','7:24'],['7:11','7:26'],['7:30','7:46'],['7:45','8:01'],['8:00','8:15'],['8:13','8:29'],['8:23','8:39'],
-  ['8:55','9:11'],['9:03','9:21'],['9:25','9:39'],['9:43','9:59'],['10:03','10:21'],['10:25','10:39'],['10:43','10:59'],['11:03','11:21'],['11:25','11:39'],['11:43','11:59'],
-  ['12:03','12:21'],['12:25','12:39'],['12:43','12:59'],['13:03','13:21'],['13:25','13:39'],['13:43','13:59']];
+// Weekday Metra Electric trains (Metra GTFS feed, weekday schedule from Jan 4, 2027).
+// RIDES: each downtown station -> 55th-56th-57th St, [departs, arrives at 57th]. BACK: 57th St -> downtown after class.
+const RIDES = {'Millennium Station': [["6:28", "6:44"], ["6:35", "6:47"], ["6:50", "7:06"], ["7:09", "7:24"], ["7:11", "7:26"], ["7:30", "7:46"], ["7:45", "8:01"], ["8:00", "8:15"], ["8:13", "8:29"], ["8:23", "8:39"], ["8:55", "9:11"], ["9:03", "9:21"], ["9:25", "9:39"], ["9:43", "9:59"], ["10:03", "10:21"], ["10:25", "10:39"], ["10:43", "10:59"], ["11:03", "11:21"], ["11:25", "11:39"], ["11:43", "11:59"], ["12:03", "12:21"], ["12:25", "12:39"], ["12:43", "12:59"], ["13:03", "13:21"], ["13:25", "13:39"], ["13:43", "13:59"]],
+  'Van Buren St': [["6:30", "6:44"], ["6:37", "6:47"], ["6:52", "7:06"], ["7:11", "7:24"], ["7:13", "7:26"], ["7:32", "7:46"], ["7:47", "8:01"], ["8:02", "8:15"], ["8:15", "8:29"], ["8:25", "8:39"], ["8:57", "9:11"], ["9:05", "9:21"], ["9:27", "9:39"], ["9:45", "9:59"], ["10:05", "10:21"], ["10:27", "10:39"], ["10:45", "10:59"], ["11:05", "11:21"], ["11:27", "11:39"], ["11:45", "11:59"], ["12:05", "12:21"], ["12:27", "12:39"], ["12:45", "12:59"], ["13:05", "13:21"], ["13:27", "13:39"], ["13:45", "13:59"]],
+  'Museum Campus/11th St': [["6:33", "6:44"], ["6:39", "6:47"], ["6:55", "7:06"], ["7:14", "7:24"], ["7:16", "7:26"], ["7:35", "7:46"], ["7:50", "8:01"], ["8:05", "8:15"], ["8:18", "8:29"], ["8:28", "8:39"], ["9:00", "9:11"], ["9:08", "9:21"], ["9:30", "9:39"], ["9:48", "9:59"], ["10:08", "10:21"], ["10:30", "10:39"], ["10:48", "10:59"], ["11:08", "11:21"], ["11:30", "11:39"], ["11:48", "11:59"], ["12:08", "12:21"], ["12:30", "12:39"], ["12:48", "12:59"], ["13:08", "13:21"], ["13:30", "13:39"], ["13:48", "13:59"]],
+  '18th Street': [["6:34", "6:44"], ["6:56", "7:06"], ["7:36", "7:46"], ["8:19", "8:29"], ["9:10", "9:21"], ["10:10", "10:21"], ["11:10", "11:21"], ["12:10", "12:21"], ["13:10", "13:21"]]};
+const RIDE = RIDES['Millennium Station'];
+const BACK = [["10:44",{"Millennium Station":"11:00","Van Buren St":"10:56","Museum Campus/11th St":"10:53"}],["11:02",{"Millennium Station":"11:24","Van Buren St":"11:21","Museum Campus/11th St":"11:16","18th Street":"11:14"}],["11:22",{"Millennium Station":"11:40","Van Buren St":"11:36","Museum Campus/11th St":"11:33"}],["11:44",{"Millennium Station":"12:00","Van Buren St":"11:56","Museum Campus/11th St":"11:53"}],["12:02",{"Millennium Station":"12:24","Van Buren St":"12:21","Museum Campus/11th St":"12:16","18th Street":"12:14"}],["12:22",{"Millennium Station":"12:40","Van Buren St":"12:36","Museum Campus/11th St":"12:33"}],["12:44",{"Millennium Station":"13:00","Van Buren St":"12:56","Museum Campus/11th St":"12:53"}],["13:02",{"Millennium Station":"13:24","Van Buren St":"13:21","Museum Campus/11th St":"13:16","18th Street":"13:14"}],["13:22",{"Millennium Station":"13:40","Van Buren St":"13:36","Museum Campus/11th St":"13:33"}],["13:44",{"Millennium Station":"14:00","Van Buren St":"13:56","Museum Campus/11th St":"13:53"}],["14:02",{"Millennium Station":"14:24","Van Buren St":"14:21","Museum Campus/11th St":"14:16","18th Street":"14:14"}],["14:22",{"Millennium Station":"14:40","Van Buren St":"14:36","Museum Campus/11th St":"14:33"}],["14:44",{"Millennium Station":"15:00","Van Buren St":"14:56","Museum Campus/11th St":"14:53"}],["15:02",{"Millennium Station":"15:24","Van Buren St":"15:21","Museum Campus/11th St":"15:16","18th Street":"15:14"}],["15:22",{"Millennium Station":"15:40","Van Buren St":"15:36","Museum Campus/11th St":"15:33"}],["15:44",{"Millennium Station":"16:00","Van Buren St":"15:56","Museum Campus/11th St":"15:53"}],["16:02",{"Millennium Station":"16:24","Van Buren St":"16:21","Museum Campus/11th St":"16:16","18th Street":"16:14"}],["16:22",{"Millennium Station":"16:40","Van Buren St":"16:36","Museum Campus/11th St":"16:33"}],["16:44",{"Millennium Station":"17:00","Van Buren St":"16:56","Museum Campus/11th St":"16:53"}],["16:47",{"Millennium Station":"17:05","Van Buren St":"17:01","Museum Campus/11th St":"16:58"}],["17:02",{"Millennium Station":"17:23","Van Buren St":"17:20","Museum Campus/11th St":"17:16","18th Street":"17:14"}],["17:07",{"Millennium Station":"17:25","Van Buren St":"17:21","Museum Campus/11th St":"17:18","18th Street":"17:16"}],["17:32",{"Millennium Station":"17:51","Van Buren St":"17:47","Museum Campus/11th St":"17:42"}],["17:40",{"Millennium Station":"17:58","Van Buren St":"17:54","Museum Campus/11th St":"17:51","18th Street":"17:49"}],["18:09",{"Millennium Station":"18:26","Van Buren St":"18:21","Museum Campus/11th St":"18:18","18th Street":"18:16"}],["18:22",{"Millennium Station":"18:40","Van Buren St":"18:36","Museum Campus/11th St":"18:33"}],["18:48",{"Millennium Station":"19:04","Van Buren St":"18:59","Museum Campus/11th St":"18:56"}],["18:52",{"Millennium Station":"19:11","Van Buren St":"19:07","Museum Campus/11th St":"19:04"}],["19:29",{"Millennium Station":"19:49","Van Buren St":"19:45","Museum Campus/11th St":"19:42","18th Street":"19:40"}]];
+const CLASS_ENDS = [[t('Morning class ends 11:30 AM', '오전 수업 끝 11:30'), '11:30'], [t('Afternoon class ends 4:30 PM', '오후 수업 끝 4:30'), '16:30']];   // 3-hour daytime blocks
 const CLASSES = [[t('8:30 AM class', '오전 8:30 수업'), '8:30'], [t('1:30 PM class', '오후 1:30 수업'), '13:30']];   // Booth daytime class start times
 const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const clock = x => { const [h, m] = x.split(':').map(Number), hm = (h % 12 || 12) + ':' + String(m).padStart(2, '0'); return KO ? (h < 12 ? '오전 ' : '오후 ') + hm : hm + (h < 12 ? ' AM' : ' PM'); };
 const lmAt = n => { const l = GEO?.landmarks.find(x => x.name === n); return l ? [l.lon, l.lat] : null; };
 const walk57 = () => { const a = lmAt('57th Street'), b = lmAt('Harper Center'); return a && b ? mins(hav(a, b)) : 15; };
-function trainFor(start) {   // latest train that gets you to Harper 10 minutes before class
-  const w = walk57(), ok = RIDE.filter(([, arr]) => toMin(arr) + w + 10 <= toMin(start));
+function trainFor(start, rides = RIDE) {   // latest train that gets you to Harper 10 minutes before class
+  const w = walk57(), ok = rides.filter(([, arr]) => toMin(arr) + w + 10 <= toMin(start));
   return ok[ok.length - 1];
 }
-const metraHtml = () => { const w = walk57();
-  return `<p style="margin:8px 0">${t(`Metra Electric trains to Hyde Park start here. Ride to <b>55th-56th-57th St</b> (about 15 min), then walk ~${w} min to Harper Center.`,
-      `하이드 파크로 가는 Metra Electric 기차가 여기서 출발해요. <b>55th-56th-57th St</b>역까지 약 15분, 내려서 Harper Center까지 걸어서 ~${w}분이에요.`)}</p>
-    ${CLASSES.map(([l, st]) => { const r = trainFor(st); return r ? `<div class="tip">${t(`<b>${l} at Harper:</b> take the <b>${clock(r[0])}</b> train (arrives ${clock(r[1])}), at Harper ~${w} min later.`,
+const metraHtml = (name = 'Millennium Station') => { const w = walk57(), rides = RIDES[name] || RIDE, start = name === 'Millennium Station', mins15 = rides.length ? toMin(rides[0][1]) - toMin(rides[0][0]) : 15;
+  return `<p style="margin:8px 0">${t(`Metra Electric trains to Hyde Park ${start ? 'start' : 'stop'} here. Ride to <b>55th-56th-57th St</b> (about ${mins15} min), then walk ~${w} min to Harper Center.`,
+      `하이드 파크로 가는 Metra Electric 기차가 여기서 ${start ? '출발' : '정차'}해요. <b>55th-56th-57th St</b>역까지 약 ${mins15}분, 내려서 Harper Center까지 걸어서 ~${w}분이에요.`)}</p>
+    ${rides.length < 15 ? `<div class="note warn" style="font-size:13px">${t(`Only some trains stop here (${rides.length} between 6 AM and 2 PM on weekdays).`, `일부 기차만 정차해요 (평일 오전 6시~오후 2시 ${rides.length}편).`)}</div>` : ''}
+    ${CLASSES.map(([l, st]) => { const r = trainFor(st, rides); return r ? `<div class="tip">${t(`<b>${l} at Harper:</b> take the <b>${clock(r[0])}</b> train (arrives ${clock(r[1])}), at Harper ~${w} min later.`,
       `<b>Harper ${l}:</b> <b>${clock(r[0])}</b> 기차를 타세요 (${clock(r[1])} 도착). 걸어서 ~${w}분이면 Harper예요.`)}</div>` : ''; }).join('')}
-    <div class="small" style="margin-top:8px">${t('Weekday departures, 6:30 AM to 2 PM', '평일 출발 시간 (오전 6:30 ~ 오후 2시)')}</div>
-    <div class="trains">${RIDE.map(([x]) => `<span>${KO ? x : clock(x).replace(' AM', 'a').replace(' PM', 'p')}</span>`).join('')}</div>
-    <div class="small">${t('Weekday schedule from Metra, effective Jan 4, 2027. Weekends run less often. Check', 'Metra 평일 시간표 (2027년 1월 4일부터 적용). 주말은 운행이 적어요. 첫 등교 전에')} <a href="https://metra.com/schedules" target="_blank" rel="noopener">metra.com</a>${t(' before your first day.', '에서 다시 확인하세요.')}</div>`; };
+    <div class="small" style="margin-top:8px">${t('Weekday departures to 57th St, 6 AM to 2 PM', '57th St 방면 평일 출발 시간 (오전 6시 ~ 오후 2시)')}</div>
+    <div class="trains">${rides.map(([x]) => `<span>${KO ? x : clock(x).replace(' AM', 'a').replace(' PM', 'p')}</span>`).join('')}</div>
+    ${METRA_FOOT()}`; };
+const METRA_FOOT = () => `<div class="small">${t('Weekday schedule from Metra, effective Jan 4, 2027. Weekends run less often. Check', 'Metra 평일 시간표 (2027년 1월 4일부터 적용). 주말은 운행이 적어요. 첫 등교 전에')} <a href="https://metra.com/schedules" target="_blank" rel="noopener">metra.com</a>${t(' before your first day.', '에서 다시 확인하세요.')}</div>`;
+// After class at 57th St: the first trains back downtown once you've walked over from Harper.
+const backHtml = () => { const w = walk57(), stops = ['18th Street', 'Museum Campus/11th St', 'Van Buren St', 'Millennium Station'];
+  return CLASS_ENDS.map(([l, end]) => { const go = BACK.filter(([d]) => toMin(d) >= toMin(end) + w).slice(0, 2); if (!go.length) return '';
+    return `<div class="tip"><b>${l}</b> · ${t(`leave Harper, ~${w} min walk. First trains downtown:`, `Harper에서 걸어서 ~${w}분. 가장 빠른 다운타운행:`)}
+      ${go.map(([d, a]) => `<div style="margin-top:4px"><b>${clock(d)}</b> → ${stops.filter(x => a[x]).map(x => `${esc(x.replace('/11th St', '').replace(' Station', '').replace(' Street', ''))} ${clock(a[x])}`).join(' · ')}</div>`).join('')}</div>`; }).join('');
+};
 const CAMPUS = {'Gleacher Center': ['450 N Cityfront Plaza Dr · downtown', t('Booth’s downtown campus. Evening classes meet here, the shuttle to and from Harper Center runs from here, and there are meeting rooms.',
     '부스의 다운타운 캠퍼스예요. 저녁 수업이 열리고, Harper Center를 오가는 셔틀이 여기서 출발하고, 회의실도 있어요.')],
   'Harper Center': ['5807 S Woodlawn Ave · Hyde Park', t('Booth’s main campus. Most Booth classes and events are held here.', '부스의 메인 캠퍼스예요. 부스 수업과 행사 대부분이 여기서 열려요.')],
   'Millennium Station': ['Randolph St & Michigan Ave · under Millennium Park', null],
+  'Van Buren St': ['Van Buren St & Michigan Ave · Loop', null],
+  'Museum Campus/11th St': ['11th St & Michigan Ave · South Loop', null],
+  '18th Street': ['18th St · South Loop', null],
   '57th Street': ['55th-56th-57th St station · Metra Electric', null]};
-const placeBody = l => l.name === 'Millennium Station' ? metraHtml()
-  : l.name === '57th Street' ? `<p style="margin:8px 0">${t(`The stop for Harper Center: about ${walk57()} min on foot. Trains from Millennium Station take about 15 min.`, `Harper Center로 가는 역이에요. 걸어서 약 ${walk57()}분, Millennium Station에서 기차로 약 15분이에요.`)}</p>`
-  : `<p style="margin:10px 0 4px">${esc(CAMPUS[l.name][1])}</p>` + (l.name === 'Harper Center' ? `<p class="small">${t(`From downtown: Metra Electric from Millennium Station to 57th Street (about 15 min), then ~${walk57()} min on foot.`, `다운타운에서: Millennium Station에서 Metra Electric으로 57th Street까지 약 15분, 내려서 걸어서 ~${walk57()}분.`)}</p>` : '');
+const placeBody = l => RIDES[l.name] ? metraHtml(l.name)
+  : l.name === '57th Street' ? `<p style="margin:8px 0">${t(`The stop for Harper Center: about ${walk57()} min on foot. Trains from Millennium Station take about 15 min.`, `Harper Center로 가는 역이에요. 걸어서 약 ${walk57()}분, Millennium Station에서 기차로 약 15분이에요.`)}</p>
+    ${backHtml()}<div class="small" style="margin-top:8px">${t('Times are departures from 57th St and arrivals downtown.', '57th St 출발 → 다운타운 도착 시간이에요.')}</div>${METRA_FOOT()}`
+  : `<p style="margin:10px 0 4px">${esc(CAMPUS[l.name][1])}</p>` + (l.name === 'Harper Center' ? `<p class="small">${t(`From downtown: Metra Electric from Millennium Station to 57th Street (about 15 min), then ~${walk57()} min on foot.`, `다운타운에서: Millennium Station에서 Metra Electric으로 57th Street까지 약 15분, 내려서 걸어서 ~${walk57()}분.`)}</p>${backHtml()}` : '');
 const hubOf = slug => !!GEO?.meta?.[slug]?.booth?.hub;
 // Feedback form (Tally). Hidden fields building / page / lang are filled from the link. Empty = links hidden.
 const FEEDBACK_FORM = '';
