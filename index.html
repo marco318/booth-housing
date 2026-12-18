@@ -39,7 +39,7 @@ header.top .in{max-width:760px;margin:0 auto;padding:10px 16px;display:flex;alig
 .chip{border:1px solid #C9CED6;background:#fff;color:var(--ink);border-radius:999px;padding:8px 14px;font:500 13px Inter,sans-serif;cursor:pointer;min-height:36px}
 .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
-a.card{display:flex;justify-content:space-between;gap:12px;text-decoration:none;color:inherit}
+a.card.nofit{opacity:.55}a.card{display:flex;justify-content:space-between;gap:12px;text-decoration:none;color:inherit}
 @media (hover:hover){a.card:hover{border-color:#B9C0CC}}
 .name{font-weight:600}.small{font-size:12px;color:var(--mute)}
 .price{font:600 19px 'Space Grotesk',sans-serif;white-space:nowrap}
@@ -132,12 +132,13 @@ const GEO = {"buildings":[{"slug":"aqua","name":"Aqua at Lakeshore East","parts"
 const KO = new URLSearchParams(location.search).get('lang') === 'ko';
 const t = (en, ko) => KO ? ko : en, LOC = KO ? 'ko-KR' : 'en-US';
 const BEDS = [[0,'Studio'],[1,'1 BR'],[2,'2 BR'],[3,'3 BR']];
-const state = {bed: 0, all: false, hood: 'All', cmp: null};   // bed = chosen unit type, kept across pages; all = "All" on a building page
+const state = {bed: 0, all: false, hood: 'All', cmp: null, max: 0, mi: '', fitAll: false};   // bed = chosen unit type, kept across pages; all = "All" on a building page
 // First visit starts on Studio. After that, the last filters (unit type, neighborhood, map area, compare picks) come back on the next visit.
-const KEEP = ['bed', 'all', 'hood', 'area', 'cmp'];
+const KEEP = ['bed', 'all', 'hood', 'area', 'cmp', 'max', 'mi'];
 try { const sv = JSON.parse(localStorage.getItem('lh2') || '{}');
   if ([0, 1, 2, 3].includes(sv.bed)) state.bed = sv.bed; state.all = !!sv.all;
   if (typeof sv.hood === 'string') state.hood = sv.hood; if (typeof sv.area === 'string') state.area = sv.area;
+  if (typeof sv.max === 'number') state.max = sv.max; if (typeof sv.mi === 'string') state.mi = sv.mi;
   if (Array.isArray(sv.cmp)) state.cmp = sv.cmp.filter(x => typeof x === 'string').slice(0, 3); } catch (e) {}
 const save = () => { try { localStorage.setItem('lh2', JSON.stringify(Object.fromEntries(KEEP.map(k => [k, state[k]])))); } catch (e) {} };
 const $ = s => document.querySelector(s);
@@ -177,9 +178,31 @@ function extras(b) {
 const changeHtml = u => { const {diff, n} = change(u); return !n ? '' :
   `<div class="${diff < 0 ? 'down' : diff > 0 ? 'up' : 'small'}" style="font-size:12px;white-space:normal">${diff < 0 ? '▼ ' + money(-diff) : diff > 0 ? '▲ ' + money(diff) : t('back to first price', '처음 가격으로 복귀')}${t(' since first seen', ' (처음 본 가격 대비)')}</div>`; };
 const ofBed = (b, bed) => b.units.filter(u => bed === 'all' || u.beds === bed);
+// Budget and move-in filters. Move-in is by month; a date already past (or "now") counts as this month.
+const BUDGETS = [0, 2000, 2250, 2500, 2750, 3000, 3500, 4000, 5000];
+const b1 = rows => rows.reduce((n, r) => n + r.us.length, 0) === 1 ? 'listing' : 'listings';
+const nowMonth = () => new Date().toLocaleDateString('en-CA', {timeZone: TZ}).slice(0, 7);
+const monthOf = a => { const m = nowMonth(); if (!a || a === 'now') return m; const x = a.slice(0, 7); return x < m ? m : x; };
+const monthName = (ym, long) => new Date(ym + '-15T12:00:00').toLocaleDateString(LOC, {month: long ? 'long' : 'short', year: 'numeric'});
+const SUMMER = 'summer';
+const fits = u => { const c = cur(u); if (!c) return false;
+  if (state.max && c.rent > state.max) return false;
+  if (state.mi && state.mi !== SUMMER && monthOf(c.avail) !== state.mi) return false;
+  if (state.mi === SUMMER) return false;   // no summer listings yet (see summerNote)
+  return true; };
+const filtering = () => !!(state.max || state.mi);
+const ofFind = (b, bed) => ofBed(b, bed).filter(fits);
+const listedMonths = () => [...new Set(DATA.buildings.flatMap(b => b.units.map(u => monthOf(cur(u)?.avail))))].sort();
+const budgetChip = () => fchip('max', BUDGETS.map(v => [v, v ? t('Up to ', '') + money(v) + t('', ' 이하') : t('Any budget', '예산 전체')]), state.max, !!state.max);
+const moveChip = () => { const ms = listedMonths(), opts = [['', t('Any move-in', '입주 전체')], ...ms.map(m => [m, t('Move in ', '') + monthName(m) + t('', ' 입주')])];
+  if (state.mi && state.mi !== SUMMER && !ms.includes(state.mi)) opts.push([state.mi, monthName(state.mi)]);
+  opts.push([SUMMER, t('Summer (Jun–Sep)', '여름 입주 (6~9월)')]);
+  return fchip('mi', opts, state.mi, !!state.mi); };
+const summerNote = () => state.mi !== SUMMER ? '' : `<div class="note warn">${t('<b>No summer move-ins are listed yet.</b> Buildings post units about 10 weeks ahead, so units for an August move-in usually appear around <b>May</b>. Until then, today’s prices give a floor: summer rents usually run higher.',
+  '<b>아직 여름 입주 매물은 없어요.</b> 건물들은 입주 약 10주 전에 매물을 올려서, 8월 입주 매물은 보통 <b>5월</b>쯤 나와요. 그 전까지는 지금 가격을 최저선으로 보세요. 여름 월세가 보통 더 비싸요.')}</div>`;
 // Filter pill: a native dropdown styled as a chip, so phones open their own picker. A pill turns dark when it is
 // set to something other than its default (Studio, all neighborhoods), as in the filter bars of rental apps.
-const fchip = (key, opts, val, on) => `<label class="fchip${on ? ' on' : ''}"><select data-set="${key}" aria-label="${{bed: t('Unit type', '평형'), hood: t('Neighborhood', '지역'), area: t('Map area', '지도 구역')}[key]}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+const fchip = (key, opts, val, on) => `<label class="fchip${on ? ' on' : ''}"><select data-set="${key}" aria-label="${{bed: t('Unit type', '평형'), hood: t('Neighborhood', '지역'), area: t('Map area', '지도 구역'), max: t('Budget', '예산'), mi: t('Move-in', '입주')}[key]}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
 const bedChip = () => fchip('bed', BEDS, state.bed, state.bed !== 0);   // Studio is the default: most users want one
 // Walking time from the map data: straight-line distance x 1.3 for street detours, at 80 m a minute.
 const hav = (a, b) => { const r = Math.PI / 180, dl = (b[0] - a[0]) * r, dp = (b[1] - a[1]) * r;
@@ -221,6 +244,9 @@ const placeBody = l => l.name === 'Millennium Station' ? metraHtml()
   : l.name === '57th Street' ? `<p style="margin:8px 0">${t(`The stop for Harper Center: about ${walk57()} min on foot. Trains from Millennium Station take about 15 min.`, `Harper Center로 가는 역이에요. 걸어서 약 ${walk57()}분, Millennium Station에서 기차로 약 15분이에요.`)}</p>`
   : `<p style="margin:10px 0 4px">${esc(CAMPUS[l.name][1])}</p>` + (l.name === 'Harper Center' ? `<p class="small">${t(`From downtown: Metra Electric from Millennium Station to 57th Street (about 15 min), then ~${walk57()} min on foot.`, `다운타운에서: Millennium Station에서 Metra Electric으로 57th Street까지 약 15분, 내려서 걸어서 ~${walk57()}분.`)}</p>` : '');
 const hubOf = slug => !!GEO?.meta?.[slug]?.booth?.hub;
+// Feedback form (Tally). Hidden fields building / page / lang are filled from the link. Empty = links hidden.
+const FEEDBACK_FORM = '';
+const feedbackUrl = (building = '') => FEEDBACK_FORM + '?' + new URLSearchParams({building, page: location.href, lang: KO ? 'ko' : 'en'});
 const STAR = `<span class="star">${t('★ Most Booth students', '★ 부스 학생 최다')}</span>`;
 let lastList = 'buildings';   // where "back" on a building page goes: the tab the user came from
 const seg = (key, opts, val) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-set="${key}" data-val="${v}" aria-pressed="${String(v) === String(val)}">${l}</button>`).join('')}</div>`;
@@ -228,18 +254,21 @@ const seg = (key, opts, val) => `<div class="seg" role="group">${opts.map(([v, l
 function home() {
   const hoods = [['All', t('All neighborhoods', '전체 지역')], ...[...new Set(DATA.buildings.map(b => b.hood))].map(h => [h, h])];
   const rows = DATA.buildings.filter(b => state.hood === 'All' || b.hood === state.hood).map(b => {
-    const us = ofBed(b, state.bed), best = us.map(cur).sort((a, c) => a.rent - c.rent)[0];
+    const us = ofFind(b, state.bed), best = us.map(cur).sort((a, c) => a.rent - c.rent)[0];
     return {b, us, best, w: walk(b.slug)};
   }).sort((x, y) => (x.best ? x.best.rent : 1e9) - (y.best ? y.best.rent : 1e9));
   const bedName = BEDS.find(x => x[0] === state.bed)[1];
   return `<p class="sub" style="margin-top:12px">${t('Asking rents at downtown Chicago high-rises near Booth, checked every hour.', '부스 근처 시카고 다운타운 고층 아파트의 호가 월세를 매시간 확인해요.')}</p>
-    <div class="fbar">${bedChip()}${fchip('hood', hoods, state.hood, state.hood !== 'All')}</div>
-    <p class="small">${t(`Cheapest ${bedName} first. 12-month lease unless the price says otherwise.`, `${bedName} 최저가 순이에요. 따로 표시가 없으면 12개월 계약 기준이에요.`)}</p>
-    <div class="note warn" style="font-size:13px">${seasonNote(false)}</div>` +
-    rows.map(({b, us, best, w}) => `<a class="card" href="#/b/${b.slug}">
+    <div class="fbar">${bedChip()}${budgetChip()}${moveChip()}${fchip('hood', hoods, state.hood, state.hood !== 'All')}</div>
+    <p class="small">${filtering() ? t(`${rows.reduce((n, r) => n + r.us.length, 0)} ${bedName} ${b1(rows)} match · cheapest first.`, `조건에 맞는 ${bedName} ${rows.reduce((n, r) => n + r.us.length, 0)}개 · 최저가 순.`)
+      : t(`Cheapest ${bedName} first. 12-month lease unless the price says otherwise.`, `${bedName} 최저가 순이에요. 따로 표시가 없으면 12개월 계약 기준이에요.`)}
+      ${filtering() ? `<a href="#" data-clear style="margin-left:4px">${t('Clear', '초기화')}</a>` : ''}</p>
+    ${summerNote() || `<div class="note warn" style="font-size:13px">${seasonNote(false)}</div>`}` +
+    rows.map(({b, us, best, w}) => `<a class="card${filtering() && !us.length ? ' nofit' : ''}" href="#/b/${b.slug}">
       <div><div class="name">${esc(b.name)}${hubOf(b.slug) ? STAR : ''}</div>
         <div class="small">${esc(b.hood)}${w ? (KO ? (w.gl <= 25 ? ` · Gleacher 도보 ~${w.gl}분` : '') + ` · Metra 도보 ~${w.st}분` : (w.gl <= 25 ? ` · Gleacher ~${w.gl} min` : '') + ` · Metra ~${w.st} min walk`) : ''}</div>
-        <div class="small">${KO ? (us.length ? `${bedName} ${b.level === 'plan' ? '플랜' : '유닛'} ${us.length}개` : `지금 ${bedName} 매물 없음`) : us.length ? us.length + ' ' + bedName + (b.level === 'plan' ? ' floor plan' : ' unit') + (us.length > 1 ? 's' : '') + ' listed' : 'No ' + bedName + ' listed now'}${b.manual ? t(' · checked by hand', ' · 직접 확인') : ''}</div></div>
+        <div class="small">${KO ? (us.length ? `${bedName} ${b.level === 'plan' ? '플랜' : '유닛'} ${us.length}개${filtering() ? ' 조건 맞음' : ''}` : filtering() ? '조건에 맞는 매물 없음' : `지금 ${bedName} 매물 없음`)
+          : us.length ? us.length + ' ' + bedName + (b.level === 'plan' ? ' floor plan' : ' unit') + (us.length > 1 ? 's' : '') + (filtering() ? ' match' : ' listed') : filtering() ? 'Nothing matches' : 'No ' + bedName + ' listed now'}${b.manual ? t(' · checked by hand', ' · 직접 확인') : ''}</div></div>
       <div class="right">${best ? `<div class="small">${bedName} ${t('from', '최저')}</div><div class="price">${money(best.rent)}</div><div class="small">${termTxt(best)}</div>` : '<div class="small">—</div>'}</div></a>`).join('');
 }
 
@@ -275,7 +304,8 @@ const FEES = t('<b>Prices are base rent.</b> Other costs (monthly fees, parking,
 function building(slug) {
   const b = DATA.buildings.find(x => x.slug === slug); if (!b) return home();
   const sel = state.all || !b.units.some(u => u.beds === state.bed) ? 'all' : state.bed;
-  const us = ofBed(b, sel).sort((x, y) => cur(x).rent - cur(y).rent);
+  const fitOn = filtering() && !state.fitAll && b.units.some(fits);
+  const us = ofBed(b, sel).filter(u => !fitOn || fits(u)).sort((x, y) => cur(x).rent - cur(y).rent);
   const counts = BEDS.filter(([v]) => b.units.some(u => u.beds === v));
   const notes = [];
   if (b.level === 'plan') notes.push(t('Prices are by floor plan, not by unit. “From” is the plan’s cheapest unit, so it rises when that unit is leased.', '가격은 유닛별이 아니라 평면도(플랜)별이에요. 표시 가격은 그 플랜의 가장 싼 유닛이라, 그 유닛이 계약되면 올라가요.'));
@@ -292,6 +322,8 @@ function building(slug) {
     ${boothNote(GEO?.meta?.[b.slug]?.booth)}${notes.map(n => `<div class="note">${n}</div>`).join('')}
     <div class="note" style="background:#F2F4F7">${churn(b)} ${seasonNote(true)}</div>
     ${extras(b)}
+    ${filtering() && b.units.length ? `<p class="small">${fitOn ? t(`Showing units within your filters (${[state.max ? 'up to ' + money(state.max) : '', state.mi && state.mi !== SUMMER ? 'move in ' + monthName(state.mi) : ''].filter(Boolean).join(', ')}).`, `조건에 맞는 유닛만 보여요 (${[state.max ? money(state.max) + ' 이하' : '', state.mi && state.mi !== SUMMER ? monthName(state.mi) + ' 입주' : ''].filter(Boolean).join(', ')}).`) + ` <a href="#" data-fitall>${t('Show all units', '전체 유닛 보기')}</a>`
+      : state.fitAll ? t('Showing all units.', '전체 유닛을 보여요.') : t('Nothing here matches your budget or move-in month. Showing all units.', '여기엔 예산·입주 조건에 맞는 유닛이 없어요. 전체 유닛을 보여요.')}</p>` : ''}
     ${seg('bed', [['all', t('All', '전체')], ...counts], sel)}
     <div class="card scroll"><table><thead><tr><th>${b.level === 'plan' ? t('Plan', '플랜') : t('Unit', '유닛')}</th><th>${t('Size', '크기')}</th><th>${t('Move-in', '입주')}</th><th class="num">${t('Asking rent', '호가 월세')}</th></tr></thead><tbody>
     ${us.map(u => { const c = cur(u); return `<tr><td><a href="#/b/${b.slug}/u/${encodeURIComponent(u.no)}"><b>${esc(u.no.replace('plan:', ''))}</b></a>
@@ -300,6 +332,7 @@ function building(slug) {
       <td>${moveIn(c.avail)}</td>
       <td class="num"><b>${priceTxt(b, c)}</b><div class="small">${termTxt(c)}${u.n != null ? ' · ' + u.n + t(' available', '개 남음') : ''}</div>${changeHtml(u)}${c.conc ? `<div class="small" style="color:var(--green)">${t('Special', '특가')}</div>` : ''}</td></tr>`; }).join('') || `<tr><td colspan="4" class="small">${t('Nothing of this type is listed now.', '이 유형은 지금 매물이 없어요.')}</td></tr>`}
     </tbody></table></div>
+    ${FEEDBACK_FORM ? `<p class="small"><a href="${esc(feedbackUrl(b.slug))}" target="_blank" rel="noopener">${t('Report a wrong price', '가격이 틀렸어요')}</a></p>` : ''}
     ${b.units.length && !b.units.some(u => u.img) ? `<p class="small">${t('Floor plans aren’t shown here for this building. Check them on the official site.', '이 건물은 평면도를 여기서 보여줄 수 없어요. 공식 사이트에서 직접 확인하세요.')}</p>` : ''}
     ${b.url ? `<a class="btn" href="${esc(b.url)}" target="_blank" rel="noopener">${t('Official site ↗', '공식 사이트 ↗')}</a>` : ''}`;
 }
@@ -415,9 +448,9 @@ const ICON = {school: '<svg viewBox="0 0 24 24"><path d="M12 3 1 9l11 6 9-4.9V17
 const FAR = 15.6;   // below this zoom, building labels show the price only (names on tap) so dense clusters fit
 function mapPage() {
   return `<div class="mapwrap"><div id="map" role="region" aria-label="3D map of the buildings"></div>
-    <div class="mapui"><div class="fbar">${bedChip()}${fchip('area', Object.entries(AREAS).map(([k, [l]]) => [k, l]), AREAS[state.area] ? state.area : 'loop', false)}</div></div>
+    <div class="mapui"><div class="fbar">${bedChip()}${budgetChip()}${moveChip()}${fchip('area', Object.entries(AREAS).map(([k, [l]]) => [k, l]), AREAS[state.area] ? state.area : 'loop', false)}</div></div>
     <div class="mlegend"><div class="row"><span><i style="background:${C.tracked}"></i>${t('Rent tracked', '가격 추적')}</span><span><i style="background:${C.watch}"></i>${t('Check by hand', '직접 확인 필요')}</span>
-      <span><i style="background:${C.booth}"></i>${t('Booth', '부스')}</span><span><i style="background:${C.metra}"></i>Metra</span></div><div style="margin-top:2px">${t('Tap a building for prices', '건물을 누르면 가격이 보여요')}</div></div></div>`;
+      <span><i style="background:${C.booth}"></i>${t('Booth', '부스')}</span><span><i style="background:${C.metra}"></i>Metra</span></div><div style="margin-top:2px">${t('Tap a building for prices', '건물을 누르면 가격이 보여요')}${FEEDBACK_FORM ? ` · <a href="${esc(feedbackUrl())}" target="_blank" rel="noopener">${t('Questions', '질문하기')}</a>` : ''}</div></div></div>`;
 }
 function ring(part) {          // footprint pushed out ~1.5% from its middle, so the blue block covers the grey one
   const cx = part.ring.reduce((a, p) => a + p[0], 0) / part.ring.length, cy = part.ring.reduce((a, p) => a + p[1], 0) / part.ring.length;
@@ -503,9 +536,9 @@ function drawMap() {
 let bmarks = [];
 function paintMarkers() {
   for (const x of bmarks) {
-    const b = DATA.buildings.find(y => y.slug === x.slug), best = b && ofBed(b, state.bed).map(cur).sort((a, c) => a.rent - c.rent)[0], hub = hubOf(x.slug);
+    const b = DATA.buildings.find(y => y.slug === x.slug), best = b && ofFind(b, state.bed).map(cur).sort((a, c) => a.rent - c.rent)[0], hub = hubOf(x.slug);
     const el = x.mk.getElement();
-    el.innerHTML = `<div class="t" title="${esc(x.name)}"><span class="nm">${esc(short(x.name))}${best ? ' · ' : ''}</span>${best ? '<b>' + money(best.rent) + '</b>' : ''}</div>${hub ? `<div class="hb">${t('★ Most Booth students', '★ 부스 학생 최다')}</div>` : ''}<div class="s"></div>`;
+    el.innerHTML = `<div class="t" title="${esc(x.name)}">${best ? `<span class="nm">${esc(short(x.name))} · </span>` : esc(short(x.name))}${best ? '<b>' + money(best.rent) + '</b>' : ''}</div>${hub ? `<div class="hb">${t('★ Most Booth students', '★ 부스 학생 최다')}</div>` : ''}<div class="s"></div>`;
     el.classList.toggle('watch', !b); el.classList.toggle('none', !!b && !best); el.classList.toggle('hub', hub);
     x.ent[1] = hub ? 0.5 : b ? (best ? 1 : 1.5) : 2;   // lower number wins when labels overlap
   }
@@ -558,6 +591,7 @@ function openSheet(slug, at) {
 
 function render() {
   const p = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  if (p[0] !== 'b') state.fitAll = false;   // "Show all units" lasts only while on building pages
   let html, tab = 'home';
   if (mapObj) { mapObj.remove(); mapObj = null; }
   closeSheet();
@@ -570,8 +604,9 @@ function render() {
   else { html = mapPage(); tab = 'map'; }   // map is the first tab (also old #/map links)
   if (tab === 'map' || tab === 'compare') lastList = tab; else if (p[0] === 'buildings') lastList = 'buildings';
   document.body.classList.toggle('maptab', tab === 'map');
-  $('#app').innerHTML = html + (tab === 'map' ? '' : `<footer>Asking rents as shown on each building’s public site; they change often, so confirm with the building. An independent student project, not affiliated with any building or school.</footer>`);
-  if (KO) { const f = $('#app footer'); if (f) f.textContent = '각 건물 공식 사이트에 표시된 호가 월세예요. 자주 바뀌니 계약 전 건물에 꼭 확인하세요. 학생 개인 프로젝트이며 어떤 건물이나 학교와도 관련이 없어요.'; }
+  $('#app').innerHTML = html + (tab === 'map' ? '' : `<footer>${t('Asking rents as shown on each building’s public site; they change often, so confirm with the building. An independent student project, not affiliated with any building or school.',
+    '각 건물 공식 사이트에 표시된 호가 월세예요. 자주 바뀌니 계약 전 건물에 꼭 확인하세요. 학생 개인 프로젝트이며 어떤 건물이나 학교와도 관련이 없어요.')}
+    ${FEEDBACK_FORM ? `<div style="margin-top:8px"><a href="${esc(feedbackUrl(p[0] === 'b' ? p[1] : ''))}" target="_blank" rel="noopener">${t('Ask a question or send feedback', '질문·의견 보내기')}</a></div>` : ''}</footer>`);
   if (tab === 'map') drawMap();
   document.querySelectorAll('nav.tabs a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
 }
@@ -582,14 +617,16 @@ document.addEventListener('click', e => {
     save(); render(); }
   if (c && c.getAttribute('aria-disabled') !== 'true') { const k = c.dataset.cmp, i = state.cmp.indexOf(k); if (i >= 0) state.cmp.splice(i, 1); else state.cmp.push(k); save(); render(); }
   if (e.target.closest('[data-close]')) closeSheet();
+  if (e.target.closest('[data-clear]')) { e.preventDefault(); state.max = 0; state.mi = ''; save(); render(); }
+  if (e.target.closest('[data-fitall]')) { e.preventDefault(); state.fitAll = true; render(); }
 });
 document.addEventListener('change', e => {        // filter pills (dropdowns)
   const t = e.target.closest('select[data-set]'); if (!t) return;
   const k = t.dataset.set, v = t.value;
   if (k === 'area') { state.area = v; save(); mapObj?.flyTo({...areaCam(v), duration: 1200}); return; }
-  if (k === 'bed') { state.bed = +v; state.all = false; } else state[k] = v;
+  if (k === 'bed') { state.bed = +v; state.all = false; } else if (k === 'max') state.max = +v; else state[k] = v;
   save();
-  if (k === 'bed' && mapObj) { t.closest('.fchip').classList.toggle('on', state.bed !== 0); paintMarkers(); if (sheetSlug) openSheet(sheetSlug); return; }
+  if (mapObj && ['bed', 'max', 'mi'].includes(k)) { t.closest('.fchip').classList.toggle('on', k === 'bed' ? state.bed !== 0 : !!state[k]); paintMarkers(); if (sheetSlug) openSheet(sheetSlug); return; }
   render();
 });
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
