@@ -23,7 +23,7 @@ header.top .in{max-width:760px;margin:0 auto;padding:10px 16px;display:flex;alig
 .live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);text-align:right}
 .dot{width:8px;height:8px;border-radius:50%;background:#2E9E57}
 .seg{display:flex;background:#E7EAEF;border-radius:10px;padding:3px;margin:14px 0 10px}
-.seg button{flex:1;border:0;background:transparent;border-radius:8px;min-height:40px;font:500 14px Inter,sans-serif;color:var(--mute);cursor:pointer}
+.seg button{flex:1;border:0;background:transparent;border-radius:8px;min-height:44px;font:500 14px Inter,sans-serif;color:var(--mute);cursor:pointer}
 .seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .rail{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 10px;padding:2px 16px}.rail::-webkit-scrollbar{display:none}
@@ -32,11 +32,11 @@ header.top .in{max-width:760px;margin:0 auto;padding:10px 16px;display:flex;alig
 /* Filter bar: dropdown pills in one row, like the filter bars of travel and rental apps */
 .fbar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0;margin:12px 0 8px}.fbar::-webkit-scrollbar{display:none}
 .fchip{position:relative;display:inline-flex;flex-shrink:0;border:1px solid #C9CED6;background:#fff;border-radius:999px;box-shadow:0 1px 3px rgba(15,23,42,.1)}
-.fchip select{-webkit-appearance:none;appearance:none;border:0;background:transparent;font:600 16px Inter,sans-serif;color:var(--ink);padding:0 32px 0 14px;min-height:40px;border-radius:999px;cursor:pointer}
+.fchip select{-webkit-appearance:none;appearance:none;border:0;background:transparent;font:600 16px Inter,sans-serif;color:var(--ink);padding:0 32px 0 14px;min-height:44px;border-radius:999px;cursor:pointer}
 .fchip:after{content:'';position:absolute;right:14px;top:50%;width:6px;height:6px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .fchip.on{background:var(--ink);border-color:var(--ink)}.fchip.on select{color:#fff}.fchip.on:after{border-color:#fff}
 .star{display:inline-block;background:#800000;color:#fff;border-radius:4px;padding:1px 6px;font:700 10px/1.5 Inter,sans-serif;vertical-align:2px;margin-left:6px;white-space:nowrap}
-.chip{border:1px solid #C9CED6;background:#fff;color:var(--ink);border-radius:999px;padding:8px 14px;font:500 13px Inter,sans-serif;cursor:pointer;min-height:36px}
+.chip{border:1px solid #C9CED6;background:#fff;color:var(--ink);border-radius:999px;padding:8px 14px;font:500 13px Inter,sans-serif;cursor:pointer;min-height:40px}
 .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
 a.card.nofit{opacity:.55}a.card{display:flex;justify-content:space-between;gap:12px;text-decoration:none;color:inherit}
@@ -248,14 +248,14 @@ const backHtml = () => { const w = walk57(), stops = ['18th Street', 'Museum Cam
     return `<div class="tip"><b>${l}</b> · ${t(`leave Harper, ~${w} min walk. First trains downtown:`, `Harper에서 걸어서 ~${w}분. 가장 빠른 다운타운행:`)}
       ${go.map(([d, a]) => `<div style="margin-top:4px"><b>${clock(d)}</b> → ${stops.filter(x => a[x]).map(x => `${esc(x.replace('/11th St', '').replace(' Station', '').replace(' Street', ''))} ${clock(a[x])}`).join(' · ')}</div>`).join('')}</div>`; }).join('');
 };
-const CAMPUS = {'Gleacher Center': ['450 N Cityfront Plaza Dr · downtown', t('Booth’s downtown campus. Evening classes meet here, the shuttle to and from Harper Center runs from here, and there are meeting rooms.',
+const CAMPUS = {'Gleacher Center': ['450 N Cityfront Plaza Dr · ' + t('downtown', '다운타운'), t('Booth’s downtown campus. Evening classes meet here, the shuttle to and from Harper Center runs from here, and there are meeting rooms.',
     '부스의 다운타운 캠퍼스예요. 저녁 수업이 열리고, Harper Center를 오가는 셔틀이 여기서 출발하고, 회의실도 있어요.')],
   'Harper Center': ['5807 S Woodlawn Ave · Hyde Park', t('Booth’s main campus. Most Booth classes and events are held here.', '부스의 메인 캠퍼스예요. 부스 수업과 행사 대부분이 여기서 열려요.')],
-  'Millennium Station': ['Randolph St & Michigan Ave · under Millennium Park', null],
+  'Millennium Station': ['Randolph St & Michigan Ave · ' + t('under Millennium Park', 'Millennium Park 지하'), null],
   'Van Buren St': ['Van Buren St & Michigan Ave · Loop', null],
   'Museum Campus/11th St': ['11th St & Michigan Ave · South Loop', null],
   '18th Street': ['18th St · South Loop', null],
-  '57th Street': ['55th-56th-57th St station · Metra Electric', null]};
+  '57th Street': ['55th-56th-57th St ' + t('station', '역') + ' · Metra Electric', null]};
 const placeBody = l => RIDES[l.name] ? metraHtml(l.name)
   : l.name === '57th Street' ? `<p style="margin:8px 0">${t(`The stop for Harper Center: about ${walk57()} min on foot. Trains from Millennium Station take about 15 min.`, `Harper Center로 가는 역이에요. 걸어서 약 ${walk57()}분, Millennium Station에서 기차로 약 15분이에요.`)}</p>
     ${backHtml()}<div class="small" style="margin-top:8px">${t('Times are departures from 57th St and arrivals downtown.', '57th St 출발 → 다운타운 도착 시간이에요.')}</div>${METRA_FOOT()}`
@@ -321,7 +321,7 @@ const FEES = t('<b>Prices are base rent.</b> Other costs (monthly fees, parking,
 function building(slug) {
   const b = DATA.buildings.find(x => x.slug === slug); if (!b) return home();
   const sel = state.all || !b.units.some(u => u.beds === state.bed) ? 'all' : state.bed;
-  const fitOn = filtering() && !state.fitAll && b.units.some(fits);
+  const fitOn = filtering() && !state.fitAll && ofBed(b, sel).some(fits);
   const us = ofBed(b, sel).filter(u => !fitOn || fits(u)).sort((x, y) => cur(x).rent - cur(y).rent);
   const counts = BEDS.filter(([v]) => b.units.some(u => u.beds === v));
   const notes = [];
@@ -409,7 +409,7 @@ function compare() {
       gl: w?.gl ?? null, st: w?.st ?? null,
       terms: terms.length ? (Math.min(...terms) === Math.max(...terms) ? Math.min(...terms) + t(' mo', '개월') : Math.min(...terms) + '–' + Math.max(...terms) + t(' mo', '개월')) : t('varies', '상이')}; });
   const bestOf = (k, dir) => { const v = stats.map(s => s[k]).filter(x => x != null); return v.length > 1 ? (dir < 0 ? Math.min(...v) : Math.max(...v)) : null; };
-  const bf = bestOf('from', -1), bs = bestOf('sq', 1), bg = bestOf('gl', -1), bm = bestOf('st', -1);
+  const bf = bestOf('from', -1), bs = bestOf('sq', 1), bg = (v => v != null && v <= 25 ? v : null)(bestOf('gl', -1)), bm = bestOf('st', -1);
   const row = (l, f) => `<tr><td class="small">${l}</td>${stats.map(s => f(s)).join('')}</tr>`;
   const cell = (v, best) => `<td class="${best ? 'best' : ''}" style="padding-left:6px">${v}</td>`;
   const full = state.cmp.length >= 3;
@@ -591,7 +591,8 @@ function openPlace(l) {   // Booth campus: what happens there
 function closeSheet() { $('#sheet').classList.remove('open'); sheetSlug = null; }
 function openSheet(slug, at) {
   const g = GEO.buildings.find(x => x.slug === slug), b = DATA.buildings.find(x => x.slug === slug), mt = GEO.meta?.[slug] || {}, w = walk(slug);
-  const rows = BEDS.filter(([v]) => b && ofBed(b, v).length).map(([v, l]) => { const us = ofBed(b, v), r = us.map(cur).sort((a, c) => a.rent - c.rent)[0];
+  const pick = v => filtering() ? ofFind(b, v) : ofBed(b, v);
+  const rows = BEDS.filter(([v]) => b && pick(v).length).map(([v, l]) => { const us = pick(v), r = us.map(cur).sort((a, c) => a.rent - c.rent)[0];
     return `<tr class="${v === state.bed ? 'cur' : ''}"><td>${l}</td><td style="text-align:right"><b>${priceTxt(b, r)}</b></td><td class="small" style="padding-left:8px">${us.length}${t(' listed', '개')}</td></tr>`; }).join('');
   const h = g.parts[0]?.height, sh = $('#sheet');
   sheetSlug = slug;
@@ -599,7 +600,7 @@ function openSheet(slug, at) {
     <h2>${esc(g.name)}</h2>${hubOf(slug) ? `<div style="margin:4px 0">${STAR.replace('class="star"', 'class="star" style="margin-left:0"')}</div>` : ''}
     <div class="small" style="margin-top:2px">${esc(mt.hood || b?.hood || '')} · ${esc(mt.address || b?.address || '')}${h ? ' · ~' + Math.round(h / 3.3) + t(' floors', '층') : ''}</div>
     ${w ? `<div class="facts">${w.gl <= 25 ? `<span class="pill">${t(`~${w.gl} min walk to Gleacher`, `Gleacher까지 도보 ~${w.gl}분`)}</span>` : ''}<span class="pill">${t(`~${w.st} min walk to ${esc(w.stName)}`, `${esc(w.stName)}까지 도보 ~${w.st}분`)}</span></div>` : ''}
-    ${rows ? `<table style="margin:4px 0 6px">${rows}</table>` : ''}${boothNote(mt.booth)}
+    ${rows ? `<table style="margin:4px 0 6px">${rows}</table>` : b && filtering() && b.units.length ? `<div class="small" style="margin:6px 0">${t('Nothing here matches your budget or move-in month.', '여기엔 예산·입주 조건에 맞는 매물이 없어요.')}</div>` : ''}${boothNote(mt.booth)}
     ${b ? `<a class="btn" href="#/b/${slug}">${b.units.length ? t(`See ${b.units.length} ${b.level === 'plan' ? 'floor plans' : 'units'} →`, `${b.level === 'plan' ? '플랜' : '유닛'} ${b.units.length}개 보기 →`)
       : t('No units listed now · See building details →', '지금 매물은 없어요 · 건물 정보 보기 →')}</a>` : watchGuide(mt)}`;
   sh.classList.add('open'); sh.scrollTop = 0;
